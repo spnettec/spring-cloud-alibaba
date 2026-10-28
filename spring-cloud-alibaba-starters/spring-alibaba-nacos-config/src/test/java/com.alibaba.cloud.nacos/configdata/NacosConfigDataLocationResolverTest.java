@@ -97,6 +97,38 @@ public class NacosConfigDataLocationResolverTest {
 	}
 
 	@Test
+	void rejectsMultipleNacosProfilesBeforeResolvingImports() {
+		environment.setProperty("NACOS_PROFILE", "dev,stage");
+		Assertions.assertThatThrownBy(() -> resolver.isResolvable(context,
+				ConfigDataLocation.of("optional:nacos:application.yml")))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("NACOS_PROFILE must specify a single");
+	}
+
+	@Test
+	void acceptsExplicitSingleNacosProfileWithMultipleSpringProfiles() {
+		environment.setProperty("spring.profiles.active", "dev,stage");
+		environment.setProperty("NACOS_PROFILE", "prod");
+		assertThat(resolver.isResolvable(context,
+				ConfigDataLocation.of("optional:nacos:application.yml"))).isTrue();
+	}
+
+	@Test
+	void profileSelectionKeepsConfigGroupAndNamespace() {
+		environment.setProperty("spring.nacos.properties.prefix", "spring.cloud.nacos");
+		environment.setProperty("spring.cloud.nacos.config.group", "CONFIG_GROUP");
+		environment.setProperty("spring.cloud.nacos.config.namespace", "tenant-namespace");
+		environment.setProperty("spring.cloud.nacos.discovery.group", "DISCOVERY_GROUP");
+		environment.setProperty("NACOS_PROFILE", "stage");
+
+		List<NacosConfigDataResource> resources = testUri("optional:nacos:application-stage.yml", "stage");
+		assertThat(resources).hasSize(1);
+		assertThat(resources.get(0).getConfig().getDataId()).isEqualTo("application-stage.yml");
+		assertThat(resources.get(0).getConfig().getGroup()).isEqualTo("CONFIG_GROUP");
+		assertThat(resources.get(0).getProperties().getNamespace()).isEqualTo("tenant-namespace");
+	}
+
+	@Test
 	void testResolveProfileSpecific_givenNothing_thenReturnDefaultProfile() {
 		NacosConfigDataResource resource = testResolveProfileSpecific();
 		assertThat(resource.getProfiles()).isEqualTo("default");

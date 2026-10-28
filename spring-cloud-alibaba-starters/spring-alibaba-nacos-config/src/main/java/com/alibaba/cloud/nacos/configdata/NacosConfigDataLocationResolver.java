@@ -125,9 +125,18 @@ public class NacosConfigDataLocationResolver
 		}
 		String prefix = NacosPropertiesPrefixer.getPrefix(context.getBinder());
 
-		return context.getBinder()
+		boolean enabled = context.getBinder()
 				.bind(prefix + ".config.enabled", Boolean.class)
 				.orElse(true);
+		if (enabled) {
+			context.getBinder().bind("nacos-profile", String.class).ifBound(profile -> {
+				if (profile.isBlank() || profile.indexOf(',') >= 0) {
+					throw new IllegalArgumentException("NACOS_PROFILE must specify a single "
+							+ "non-empty profile; set it explicitly when spring.profiles.active contains multiple profiles");
+				}
+			});
+		}
+		return enabled;
 	}
 
 	protected String getPrefix() {
