@@ -80,8 +80,8 @@
 
     <properties>
         <!-- Project revision -->
-        <revision>2026.0.0.1.B</revision>
-        <nacos.version>3.3.1.B</nacos.version>
+        <revision>2026.0.0.2.B</revision>
+        <nacos.version>3.3.2.B</nacos.version>
         <jackson-bom.version>3.3.0</jackson-bom.version>
         <grpc.version>1.86.0</grpc.version>
         <netty.version>4.2.21.Final</netty.version>
